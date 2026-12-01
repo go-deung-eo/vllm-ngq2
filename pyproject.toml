@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vllm-ngq2"
+version = "0.1.0"
+description = "vLLM plugin that serves NGQ2 (2-bit trellis) Qwen4Exp PLE tables"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+# Tested on 0.34.0; the patched symbols are private, so stay below the next minor.
+dependencies = ["vllm>=0.34.0,<0.35"]
+
+[project.entry-points."vllm.general_plugins"]
+ngq2 = "vllm_ngq2:register"
+
+[tool.setuptools]
+packages = ["vllm_ngq2"]
