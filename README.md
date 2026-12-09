@@ -19,8 +19,10 @@ vllm serve dnotitia/Qwen3.8-Flash-Next-NGQ2 --tensor-parallel-size N
 
 No flag is needed. vLLM loads the plugin through the `vllm.general_plugins`
 entry point, and the checkpoint's `quantization_config.quant_method: "ngq2"`
-selects it. To keep the packed table in pinned host memory instead of on the
-GPU, add `--engram-config '{"cpu_offload": true}'`.
+selects it. vLLM keeps Qwen4Exp PLE tables in pinned host memory by default
+(`engram_config.cpu_offload` defaults to true); the packed NGQ2 table stays
+packed there. To keep it on the GPU instead, add
+`--engram-config '{"cpu_offload": false}'`.
 
 ## Supported vLLM versions
 
