@@ -10,8 +10,12 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-# Tested on 0.34.0; the patched symbols are private, so stay below the next minor.
-dependencies = ["vllm>=0.34.0,<0.35"]
+# Tested on 0.34.0 and 0.35.0; the patched symbols are private, so stay below the next minor.
+dependencies = ["vllm>=0.34.0,<0.36"]
+
+[project.urls]
+Repository = "https://github.com/go-deung-eo/vllm-ngq2"
+Paper = "https://arxiv.org/abs/2610.21810"
 
 [project.entry-points."vllm.general_plugins"]
 ngq2 = "vllm_ngq2:register"

@@ -78,6 +78,9 @@ def build(workdir: Path, base_config: dict) -> None:
 
     text = {k: v for k, v in base_config["text_config"].items() if k != "mtp"}
     text.update(TINY)
+    # head_dim 64 x partial_rotary_factor 0.25 = 16 rotary dims: the M-RoPE sections must sum to 8
+    # (vLLM 0.35 asserts it; the real model has 256 x 0.25 -> [11, 11, 10])
+    text["rope_parameters"] = dict(text["rope_parameters"], mrope_section=[3, 3, 2])
     torch.manual_seed(0)
     config = Qwen4ExpTextConfig(**text)
     config.architectures = ["Qwen4ExpForCausalLM"]

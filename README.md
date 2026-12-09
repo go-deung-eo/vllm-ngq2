@@ -26,10 +26,10 @@ GPU, add `--engram-config '{"cpu_offload": true}'`.
 
 | vLLM | Status |
 |---|---|
-| 0.34.0 | tested: unit tests, real checkpoint rows, tiny end-to-end serving |
+| 0.34.0, 0.35.0 | tested: unit tests, real checkpoint rows, tiny end-to-end serving |
 | 0.33.x | not supported: no `WeightsMapper.weights_transforms` |
 | 0.32.x and older | not supported: no Qwen4Exp NVFP4 PLE method |
-| 0.35 and newer | excluded by the `vllm<0.35` pin until re-tested |
+| 0.36 and newer | excluded by the `vllm<0.36` pin until re-tested |
 
 The plugin patches one private vLLM function (see
 [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)), so the pin follows vLLM minor
@@ -39,7 +39,10 @@ error instead of loading the table in a wrong format.
 ## Limitations
 
 - CUDA only. ROCm is refused when the quantization config is parsed.
-- No disk offload (`engram_config.disk_offload`); it raises `NotImplementedError`.
+- No disk offload (`engram_config.disk_offload`), no Engram peer pool
+  (`peer_group_size`), and no CPU offload on a system without UVA (vLLM 0.35
+  stages those rows on the host and decodes them as NVFP4). These paths raise
+  `NotImplementedError` at load time.
 - Exactly one NGQ2 table per checkpoint, on an unquantized backbone
   (no `base_quantization_config`).
 - Format fixed to version 1, `qtip_hyb_trellis`, L=16, K=2, V=2, one gain per row.
@@ -48,7 +51,7 @@ error instead of loading the table in a wrong format.
 
 ```bash
 pip install -e . pytest
-pytest tests                       # 14 ported NGQ2 tests + plugin wiring
+pytest tests                       # ported NGQ2 tests + plugin wiring
 NGQ2_HF_DIR=<dir with the table's .safetensors> NGQ2_REF_DIR=<dir with ngq.py> \
   pytest tests/test_real_table.py  # real rows, bit-exact vs the reference decoder
 python tests/e2e_tiny.py <workdir> # tiny model served by LLM(): NGQ2 == BF16
@@ -56,11 +59,12 @@ python tests/e2e_tiny.py <workdir> # tiny model served by LLM(): NGQ2 == BF16
 
 ## Credits
 
-- Paper: [N-Gram Memories at Two Bits: Quantizing Lookup Tables in Large
-  Language Models](https://arxiv.org/abs/2610.21810) (arXiv:2610.21810).
+- Paper: Donghoon Han, Minseop Jung, Dong Woo Kwak, SeungJae Lee, Junhoo Lee.
+  [N-Gram Memories at Two Bits: Quantizing Lookup Tables in Large Language
+  Models](https://arxiv.org/abs/2610.21810) (arXiv:2610.21810).
 - The code is ported from the in-tree pull request
   [vllm-project/vllm#66576](https://github.com/vllm-project/vllm/pull/66576)
-  by Dongwoo Kwak, Donghoon Han, Minseop Jung and Junhoo Lee. Once that lands
+  by Donghoon Han, Minseop Jung, Dongwoo Kwak and Junhoo Lee. Once that lands
   in a vLLM release, use that release and drop this plugin.
 
 ## License

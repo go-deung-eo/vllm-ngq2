@@ -24,7 +24,7 @@ def register() -> None:
         from .ngq2 import Ngq2Config, Qwen4ExpPLENgq2EmbeddingMethod
     except ImportError as exc:
         raise RuntimeError(
-            "vllm-ngq2 needs the Qwen4Exp NVFP4 PLE code of vLLM 0.34; "
+            "vllm-ngq2 needs the Qwen4Exp NVFP4 PLE code of vLLM 0.34 or 0.35; "
             f"vLLM {vllm.__version__} does not have it: {exc}"
         ) from exc
 

@@ -27,12 +27,22 @@ from vllm.models.qwen4_exp.common.ngram_embedding import (
     Qwen4ExpPLENvFp4EmbeddingMethod,
     Qwen4ExpPLEPinnedHostEmbedding,
 )
-from vllm.models.qwen4_exp.nvidia.ngram_embedding import (
-    Qwen4ExpPLEDiskOffloadEmbedding,
-)
+from vllm.models.qwen4_exp.nvidia import ngram_embedding as _nv_ple
 from vllm.platforms import current_platform
 from vllm.triton_utils import tl, triton
 from vllm.utils.torch_utils import get_accelerator_view_from_cpu_tensor
+
+# PLE storage paths that do not go through this method's decode (names by vLLM
+# version: 0.34 has only the disk one; 0.35 adds host staging and the peer pool).
+_UNSUPPORTED_PLE_PATHS = tuple(
+    getattr(_nv_ple, name)
+    for name in (
+        "Qwen4ExpPLEDiskOffloadEmbedding",
+        "Qwen4ExpPLEHostStagedEmbedding",
+        "Qwen4ExpPLEPoolEmbedding",
+    )
+    if hasattr(_nv_ple, name)
+)
 
 # The format parameters the decode kernel implements.
 _SUPPORTED_CODE = {
@@ -154,10 +164,14 @@ class Qwen4ExpPLENgq2EmbeddingMethod(Qwen4ExpPLENvFp4EmbeddingMethod):
         **extra_weight_attrs,
     ) -> None:
         del input_size, output_size, params_dtype
-        # shortcut: disk staging decodes NVFP4 rows, not NGQ2; add an NGQ2 decode
-        # there when someone needs NGQ2 served from disk.
-        if isinstance(layer, Qwen4ExpPLEDiskOffloadEmbedding):
-            raise NotImplementedError("NGQ2 PLE tables do not support disk offload")
+        # shortcut: host staging (disk offload; in 0.35 also CPU offload without UVA)
+        # decodes NVFP4 rows only, and the Engram peer pool returns raw rows. Refuse
+        # them instead of serving NGQ2 bytes through the wrong decoder.
+        if isinstance(layer, _UNSUPPORTED_PLE_PATHS):
+            raise NotImplementedError(
+                f"NGQ2 PLE tables do not support {type(layer).__name__} "
+                "(disk offload, host staging without UVA, or the Engram peer pool)"
+            )
         if input_size_per_partition % _NGQ2_VALUES_PER_BYTE:
             raise ValueError(
                 "NGQ2 PLE embedding dimension must be divisible by "

@@ -156,6 +156,23 @@ def test_ngq2_ple_rejects_disk_offload(dist_init):
         )
 
 
+def test_ngq2_ple_rejects_host_staging_without_uva(dist_init):
+    # vLLM 0.35+: CPU offload without UVA stages rows on the host and decodes
+    # them as NVFP4; the NGQ2 method must refuse that path.
+    host_memory = pytest.importorskip(
+        "vllm.models.qwen4_exp.nvidia.host_staged_embedding"
+    ).Qwen4ExpPLEHostMemoryEmbedding
+    with pytest.raises(NotImplementedError, match="host staging"):
+        host_memory(
+            8,
+            160,
+            params_dtype=torch.bfloat16,
+            padding_size=2,
+            prefix="t",
+            embedding_method=Qwen4ExpPLENgq2EmbeddingMethod(),
+        )
+
+
 def test_ngq2_config_selects_only_the_listed_table():
     config = Ngq2Config.from_config(_NGQ2_CONFIG)
     for prefix in (_NGQ2_TABLE, "model.language_model.model." + _NGQ2_TABLE[21:]):

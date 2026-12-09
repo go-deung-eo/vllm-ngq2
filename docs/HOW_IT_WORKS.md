@@ -99,8 +99,9 @@ Qwen4ExpPLENvFp4EmbeddingMethod)` and what happens for NGQ2:
   the mapper raises `TypeError`.
 - New `isinstance(..., Qwen4ExpPLENvFp4EmbeddingMethod)` branches: the NGQ2
   method would take the NVFP4 path there. This is the main reason for the
-  `vllm<0.35` pin: each new minor release needs a grep for that class and a
-  test run.
+  `vllm<0.36` pin: each new minor release needs a grep for that class and a
+  test run. (0.35 added two: host staging without UVA and the Engram peer
+  pool; the plugin refuses both at load time.)
 
 When #66576 (or an equivalent) is in a vLLM release, that release supports
 NGQ2 natively and this plugin should not be installed with it.
